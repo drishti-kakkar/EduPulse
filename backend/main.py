@@ -1,5 +1,9 @@
 
 from fastapi import FastAPI
+from fastapi import Depends
+from sqlalchemy.orm import Session
+from database import get_db
+from sqlalchemy import text
 
 app = FastAPI(
     title="EduPulse API",
@@ -21,4 +25,12 @@ def health_check():
     return {
         "status": "healthy",
         "application": "EduPulse"
+    }
+@app.get("/db-check")
+def database_check(db: Session = Depends(get_db)):
+    result = db.execute(text("SELECT 1")).scalar_one()
+
+    return {
+        "status": "connected",
+        "database_test": result
     }
