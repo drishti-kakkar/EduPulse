@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from database import Base, get_db
 from models.institution import Institution
+from models.department import Department
 from main import app
 
 
@@ -21,8 +22,12 @@ test_engine = create_engine(TEST_DATABASE_URL)
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database():
-    # Create only the tables required by the current tests.
     Institution.__table__.create(
+        bind=test_engine,
+        checkfirst=True
+    )
+
+    Department.__table__.create(
         bind=test_engine,
         checkfirst=True
     )
