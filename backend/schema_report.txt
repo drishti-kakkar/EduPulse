@@ -1,0 +1,309 @@
+
+============================================================
+TABLE: institutions
+============================================================
+institution_id | BIGINT | Nullable: False | Default: None
+institution_name | VARCHAR(150) | Nullable: False | Default: None
+institution_code | VARCHAR(30) | Nullable: False | Default: None
+email | VARCHAR(255) | Nullable: True | Default: None
+is_active | BOOLEAN | Nullable: True | Default: true
+created_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: []
+Unique Constraints: [{'column_names': ['institution_code'], 'name': 'institutions_institution_code_key', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: subjects
+============================================================
+subject_id | BIGINT | Nullable: False | Default: None
+institution_id | BIGINT | Nullable: False | Default: None
+subject_name | VARCHAR(150) | Nullable: False | Default: None
+subject_code | VARCHAR(30) | Nullable: False | Default: None
+credits | NUMERIC(4, 1) | Nullable: True | Default: None
+is_active | BOOLEAN | Nullable: True | Default: true
+Foreign Keys: [{'name': 'subjects_institution_id_fkey', 'constrained_columns': ['institution_id'], 'referred_schema': None, 'referred_table': 'institutions', 'referred_columns': ['institution_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['institution_id', 'subject_code'], 'name': 'subjects_institution_id_subject_code_key', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: subject_offerings
+============================================================
+offering_id | BIGINT | Nullable: False | Default: None
+subject_id | BIGINT | Nullable: False | Default: None
+division_id | BIGINT | Nullable: False | Default: None
+session_id | BIGINT | Nullable: False | Default: None
+Foreign Keys: [{'name': 'subject_offerings_division_id_fkey', 'constrained_columns': ['division_id'], 'referred_schema': None, 'referred_table': 'divisions', 'referred_columns': ['division_id'], 'options': {}, 'comment': None}, {'name': 'subject_offerings_session_id_fkey', 'constrained_columns': ['session_id'], 'referred_schema': None, 'referred_table': 'academic_sessions', 'referred_columns': ['session_id'], 'options': {}, 'comment': None}, {'name': 'subject_offerings_subject_id_fkey', 'constrained_columns': ['subject_id'], 'referred_schema': None, 'referred_table': 'subjects', 'referred_columns': ['subject_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['subject_id', 'division_id', 'session_id'], 'name': 'subject_offerings_subject_id_division_id_session_id_key', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: teachers
+============================================================
+teacher_id | BIGINT | Nullable: False | Default: None
+institution_id | BIGINT | Nullable: False | Default: None
+employee_code | VARCHAR(30) | Nullable: False | Default: None
+first_name | VARCHAR(80) | Nullable: False | Default: None
+last_name | VARCHAR(80) | Nullable: True | Default: None
+email | VARCHAR(255) | Nullable: True | Default: None
+Foreign Keys: [{'name': 'teachers_institution_id_fkey', 'constrained_columns': ['institution_id'], 'referred_schema': None, 'referred_table': 'institutions', 'referred_columns': ['institution_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['institution_id', 'employee_code'], 'name': 'teachers_institution_id_employee_code_key', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: quiz_activity_logs
+============================================================
+log_id | BIGINT | Nullable: False | Default: None
+attempt_id | BIGINT | Nullable: False | Default: None
+event_type | VARCHAR(40) | Nullable: False | Default: None
+event_timestamp | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+event_details | JSONB | Nullable: True | Default: None
+Foreign Keys: [{'name': 'quiz_activity_logs_attempt_id_fkey', 'constrained_columns': ['attempt_id'], 'referred_schema': None, 'referred_table': 'student_attempts', 'referred_columns': ['attempt_id'], 'options': {}, 'comment': None}]
+Unique Constraints: []
+
+============================================================
+TABLE: academic_readiness
+============================================================
+readiness_id | BIGINT | Nullable: False | Default: None
+student_id | BIGINT | Nullable: False | Default: None
+session_id | BIGINT | Nullable: False | Default: None
+readiness_score | NUMERIC(5, 2) | Nullable: True | Default: None
+readiness_status | VARCHAR(30) | Nullable: True | Default: None
+calculated_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: [{'name': 'academic_readiness_session_id_fkey', 'constrained_columns': ['session_id'], 'referred_schema': None, 'referred_table': 'academic_sessions', 'referred_columns': ['session_id'], 'options': {}, 'comment': None}, {'name': 'academic_readiness_student_id_fkey', 'constrained_columns': ['student_id'], 'referred_schema': None, 'referred_table': 'students', 'referred_columns': ['student_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['student_id', 'session_id'], 'name': 'academic_readiness_student_id_session_id_key', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: notifications
+============================================================
+notification_id | BIGINT | Nullable: False | Default: None
+student_id | BIGINT | Nullable: False | Default: None
+notification_title | VARCHAR(200) | Nullable: False | Default: None
+notification_message | TEXT | Nullable: False | Default: None
+is_read | BOOLEAN | Nullable: True | Default: false
+created_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: [{'name': 'notifications_student_id_fkey', 'constrained_columns': ['student_id'], 'referred_schema': None, 'referred_table': 'students', 'referred_columns': ['student_id'], 'options': {}, 'comment': None}]
+Unique Constraints: []
+
+============================================================
+TABLE: academic_sessions
+============================================================
+session_id | BIGINT | Nullable: False | Default: None
+institution_id | BIGINT | Nullable: False | Default: None
+session_name | VARCHAR(20) | Nullable: False | Default: None
+start_date | DATE | Nullable: False | Default: None
+end_date | DATE | Nullable: False | Default: None
+is_active | BOOLEAN | Nullable: True | Default: true
+Foreign Keys: [{'name': 'fk_session_institution', 'constrained_columns': ['institution_id'], 'referred_schema': None, 'referred_table': 'institutions', 'referred_columns': ['institution_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['institution_id', 'session_name'], 'name': 'uq_institution_session', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: teacher_assignments
+============================================================
+assignment_id | BIGINT | Nullable: False | Default: None
+teacher_id | BIGINT | Nullable: False | Default: None
+offering_id | BIGINT | Nullable: False | Default: None
+assigned_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: [{'name': 'fk_assignment_offering', 'constrained_columns': ['offering_id'], 'referred_schema': None, 'referred_table': 'subject_offerings', 'referred_columns': ['offering_id'], 'options': {}, 'comment': None}, {'name': 'fk_assignment_teacher', 'constrained_columns': ['teacher_id'], 'referred_schema': None, 'referred_table': 'teachers', 'referred_columns': ['teacher_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['teacher_id', 'offering_id'], 'name': 'uq_teacher_offering', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: students
+============================================================
+student_id | BIGINT | Nullable: False | Default: None
+institution_id | BIGINT | Nullable: False | Default: None
+student_code | VARCHAR(30) | Nullable: False | Default: None
+first_name | VARCHAR(80) | Nullable: False | Default: None
+last_name | VARCHAR(80) | Nullable: True | Default: None
+email | VARCHAR(255) | Nullable: True | Default: None
+is_active | BOOLEAN | Nullable: True | Default: true
+Foreign Keys: [{'name': 'fk_student_institution', 'constrained_columns': ['institution_id'], 'referred_schema': None, 'referred_table': 'institutions', 'referred_columns': ['institution_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['institution_id', 'student_code'], 'name': 'uq_institution_student', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: departments
+============================================================
+department_id | BIGINT | Nullable: False | Default: None
+institution_id | BIGINT | Nullable: False | Default: None
+department_name | VARCHAR(100) | Nullable: False | Default: None
+department_code | VARCHAR(20) | Nullable: False | Default: None
+is_active | BOOLEAN | Nullable: True | Default: true
+created_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: [{'name': 'fk_department_institution', 'constrained_columns': ['institution_id'], 'referred_schema': None, 'referred_table': 'institutions', 'referred_columns': ['institution_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['institution_id', 'department_code'], 'name': 'uq_institution_department_code', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: student_enrollments
+============================================================
+enrollment_id | BIGINT | Nullable: False | Default: None
+student_id | BIGINT | Nullable: False | Default: None
+session_id | BIGINT | Nullable: False | Default: None
+division_id | BIGINT | Nullable: False | Default: None
+enrollment_date | DATE | Nullable: True | Default: CURRENT_DATE
+enrollment_status | VARCHAR(20) | Nullable: True | Default: 'active'::character varying
+Foreign Keys: [{'name': 'fk_enrollment_division', 'constrained_columns': ['division_id'], 'referred_schema': None, 'referred_table': 'divisions', 'referred_columns': ['division_id'], 'options': {}, 'comment': None}, {'name': 'fk_enrollment_session', 'constrained_columns': ['session_id'], 'referred_schema': None, 'referred_table': 'academic_sessions', 'referred_columns': ['session_id'], 'options': {}, 'comment': None}, {'name': 'fk_enrollment_student', 'constrained_columns': ['student_id'], 'referred_schema': None, 'referred_table': 'students', 'referred_columns': ['student_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['student_id', 'session_id'], 'name': 'uq_student_session', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: programs
+============================================================
+program_id | BIGINT | Nullable: False | Default: None
+institution_id | BIGINT | Nullable: False | Default: None
+department_id | BIGINT | Nullable: False | Default: None
+program_name | VARCHAR(150) | Nullable: False | Default: None
+program_code | VARCHAR(30) | Nullable: False | Default: None
+duration_years | SMALLINT | Nullable: False | Default: None
+is_active | BOOLEAN | Nullable: True | Default: true
+Foreign Keys: [{'name': 'fk_program_department', 'constrained_columns': ['department_id'], 'referred_schema': None, 'referred_table': 'departments', 'referred_columns': ['department_id'], 'options': {}, 'comment': None}, {'name': 'fk_program_institution', 'constrained_columns': ['institution_id'], 'referred_schema': None, 'referred_table': 'institutions', 'referred_columns': ['institution_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['institution_id', 'program_code'], 'name': 'uq_institution_program_code', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: assessments
+============================================================
+assessment_id | BIGINT | Nullable: False | Default: None
+offering_id | BIGINT | Nullable: False | Default: None
+created_by | BIGINT | Nullable: False | Default: None
+assessment_title | VARCHAR(200) | Nullable: False | Default: None
+assessment_type | VARCHAR(30) | Nullable: False | Default: None
+total_marks | NUMERIC(7, 2) | Nullable: False | Default: None
+duration_minutes | INTEGER | Nullable: True | Default: None
+assessment_status | VARCHAR(20) | Nullable: True | Default: 'draft'::character varying
+created_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: [{'name': 'assessments_created_by_fkey', 'constrained_columns': ['created_by'], 'referred_schema': None, 'referred_table': 'teachers', 'referred_columns': ['teacher_id'], 'options': {}, 'comment': None}, {'name': 'assessments_offering_id_fkey', 'constrained_columns': ['offering_id'], 'referred_schema': None, 'referred_table': 'subject_offerings', 'referred_columns': ['offering_id'], 'options': {}, 'comment': None}]
+Unique Constraints: []
+
+============================================================
+TABLE: student_attempts
+============================================================
+attempt_id | BIGINT | Nullable: False | Default: None
+assessment_id | BIGINT | Nullable: False | Default: None
+student_id | BIGINT | Nullable: False | Default: None
+started_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+submitted_at | TIMESTAMP | Nullable: True | Default: None
+attempt_status | VARCHAR(20) | Nullable: True | Default: 'in_progress'::character varying
+Foreign Keys: [{'name': 'student_attempts_assessment_id_fkey', 'constrained_columns': ['assessment_id'], 'referred_schema': None, 'referred_table': 'assessments', 'referred_columns': ['assessment_id'], 'options': {}, 'comment': None}, {'name': 'student_attempts_student_id_fkey', 'constrained_columns': ['student_id'], 'referred_schema': None, 'referred_table': 'students', 'referred_columns': ['student_id'], 'options': {}, 'comment': None}]
+Unique Constraints: []
+
+============================================================
+TABLE: questions
+============================================================
+question_id | BIGINT | Nullable: False | Default: None
+assessment_id | BIGINT | Nullable: False | Default: None
+question_text | TEXT | Nullable: False | Default: None
+question_type | VARCHAR(30) | Nullable: False | Default: None
+marks | NUMERIC(6, 2) | Nullable: False | Default: None
+topic_name | VARCHAR(150) | Nullable: True | Default: None
+question_order | INTEGER | Nullable: False | Default: None
+topic_id | BIGINT | Nullable: True | Default: None
+Foreign Keys: [{'name': 'questions_assessment_id_fkey', 'constrained_columns': ['assessment_id'], 'referred_schema': None, 'referred_table': 'assessments', 'referred_columns': ['assessment_id'], 'options': {}, 'comment': None}, {'name': 'questions_topic_id_fkey', 'constrained_columns': ['topic_id'], 'referred_schema': None, 'referred_table': 'topics', 'referred_columns': ['topic_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['assessment_id', 'question_order'], 'name': 'questions_assessment_id_question_order_key', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: academic_years
+============================================================
+academic_year_id | BIGINT | Nullable: False | Default: None
+program_id | BIGINT | Nullable: False | Default: None
+year_number | SMALLINT | Nullable: False | Default: None
+year_name | VARCHAR(50) | Nullable: False | Default: None
+Foreign Keys: [{'name': 'fk_academic_year_program', 'constrained_columns': ['program_id'], 'referred_schema': None, 'referred_table': 'programs', 'referred_columns': ['program_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['program_id', 'year_number'], 'name': 'uq_program_year', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: student_answers
+============================================================
+answer_id | BIGINT | Nullable: False | Default: None
+attempt_id | BIGINT | Nullable: False | Default: None
+question_id | BIGINT | Nullable: False | Default: None
+answer_text | TEXT | Nullable: True | Default: None
+is_correct | BOOLEAN | Nullable: True | Default: None
+marks_awarded | NUMERIC(6, 2) | Nullable: True | Default: None
+answered_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: [{'name': 'student_answers_attempt_id_fkey', 'constrained_columns': ['attempt_id'], 'referred_schema': None, 'referred_table': 'student_attempts', 'referred_columns': ['attempt_id'], 'options': {}, 'comment': None}, {'name': 'student_answers_question_id_fkey', 'constrained_columns': ['question_id'], 'referred_schema': None, 'referred_table': 'questions', 'referred_columns': ['question_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['attempt_id', 'question_id'], 'name': 'student_answers_attempt_id_question_id_key', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: assessment_results
+============================================================
+result_id | BIGINT | Nullable: False | Default: None
+attempt_id | BIGINT | Nullable: False | Default: None
+total_marks_obtained | NUMERIC(7, 2) | Nullable: False | Default: None
+evaluation_status | VARCHAR(20) | Nullable: True | Default: 'pending'::character varying
+evaluated_at | TIMESTAMP | Nullable: True | Default: None
+Foreign Keys: [{'name': 'assessment_results_attempt_id_fkey', 'constrained_columns': ['attempt_id'], 'referred_schema': None, 'referred_table': 'student_attempts', 'referred_columns': ['attempt_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['attempt_id'], 'name': 'assessment_results_attempt_id_key', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: marks_audit_logs
+============================================================
+audit_id | BIGINT | Nullable: False | Default: None
+result_id | BIGINT | Nullable: False | Default: None
+changed_by | BIGINT | Nullable: False | Default: None
+previous_marks | NUMERIC(7, 2) | Nullable: True | Default: None
+updated_marks | NUMERIC(7, 2) | Nullable: False | Default: None
+change_reason | TEXT | Nullable: False | Default: None
+changed_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: [{'name': 'marks_audit_logs_changed_by_fkey', 'constrained_columns': ['changed_by'], 'referred_schema': None, 'referred_table': 'teachers', 'referred_columns': ['teacher_id'], 'options': {}, 'comment': None}, {'name': 'marks_audit_logs_result_id_fkey', 'constrained_columns': ['result_id'], 'referred_schema': None, 'referred_table': 'assessment_results', 'referred_columns': ['result_id'], 'options': {}, 'comment': None}]
+Unique Constraints: []
+
+============================================================
+TABLE: semesters
+============================================================
+semester_id | BIGINT | Nullable: False | Default: None
+academic_year_id | BIGINT | Nullable: False | Default: None
+semester_number | SMALLINT | Nullable: False | Default: None
+semester_name | VARCHAR(50) | Nullable: False | Default: None
+Foreign Keys: [{'name': 'fk_semester_academic_year', 'constrained_columns': ['academic_year_id'], 'referred_schema': None, 'referred_table': 'academic_years', 'referred_columns': ['academic_year_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['academic_year_id', 'semester_number'], 'name': 'uq_academic_year_semester', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: divisions
+============================================================
+division_id | BIGINT | Nullable: False | Default: None
+semester_id | BIGINT | Nullable: False | Default: None
+division_name | VARCHAR(20) | Nullable: False | Default: None
+division_code | VARCHAR(30) | Nullable: False | Default: None
+is_active | BOOLEAN | Nullable: True | Default: true
+Foreign Keys: [{'name': 'fk_division_semester', 'constrained_columns': ['semester_id'], 'referred_schema': None, 'referred_table': 'semesters', 'referred_columns': ['semester_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['semester_id', 'division_code'], 'name': 'uq_semester_division', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: topics
+============================================================
+topic_id | BIGINT | Nullable: False | Default: None
+subject_id | BIGINT | Nullable: False | Default: None
+topic_name | VARCHAR(150) | Nullable: False | Default: None
+topic_code | VARCHAR(30) | Nullable: False | Default: None
+description | TEXT | Nullable: True | Default: None
+Foreign Keys: [{'name': 'topics_subject_id_fkey', 'constrained_columns': ['subject_id'], 'referred_schema': None, 'referred_table': 'subjects', 'referred_columns': ['subject_id'], 'options': {}, 'comment': None}]
+Unique Constraints: [{'column_names': ['subject_id', 'topic_code'], 'name': 'topics_subject_id_topic_code_key', 'comment': None, 'dialect_options': {'postgresql_include': [], 'postgresql_nulls_not_distinct': False}}]
+
+============================================================
+TABLE: learning_resources
+============================================================
+resource_id | BIGINT | Nullable: False | Default: None
+institution_id | BIGINT | Nullable: False | Default: None
+topic_id | BIGINT | Nullable: False | Default: None
+created_by | BIGINT | Nullable: False | Default: None
+resource_title | VARCHAR(200) | Nullable: False | Default: None
+resource_type | VARCHAR(30) | Nullable: False | Default: None
+resource_url | TEXT | Nullable: False | Default: None
+approval_status | VARCHAR(20) | Nullable: True | Default: 'pending'::character varying
+created_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: [{'name': 'learning_resources_created_by_fkey', 'constrained_columns': ['created_by'], 'referred_schema': None, 'referred_table': 'teachers', 'referred_columns': ['teacher_id'], 'options': {}, 'comment': None}, {'name': 'learning_resources_institution_id_fkey', 'constrained_columns': ['institution_id'], 'referred_schema': None, 'referred_table': 'institutions', 'referred_columns': ['institution_id'], 'options': {}, 'comment': None}, {'name': 'learning_resources_topic_id_fkey', 'constrained_columns': ['topic_id'], 'referred_schema': None, 'referred_table': 'topics', 'referred_columns': ['topic_id'], 'options': {}, 'comment': None}]
+Unique Constraints: []
+
+============================================================
+TABLE: student_topic_gaps
+============================================================
+gap_id | BIGINT | Nullable: False | Default: None
+student_id | BIGINT | Nullable: False | Default: None
+topic_id | BIGINT | Nullable: False | Default: None
+assessment_id | BIGINT | Nullable: True | Default: None
+confidence_score | NUMERIC(5, 2) | Nullable: True | Default: None
+evidence_count | INTEGER | Nullable: True | Default: 1
+gap_status | VARCHAR(20) | Nullable: True | Default: 'identified'::character varying
+detected_at | TIMESTAMP | Nullable: True | Default: CURRENT_TIMESTAMP
+Foreign Keys: [{'name': 'student_topic_gaps_assessment_id_fkey', 'constrained_columns': ['assessment_id'], 'referred_schema': None, 'referred_table': 'assessments', 'referred_columns': ['assessment_id'], 'options': {}, 'comment': None}, {'name': 'student_topic_gaps_student_id_fkey', 'constrained_columns': ['student_id'], 'referred_schema': None, 'referred_table': 'students', 'referred_columns': ['student_id'], 'options': {}, 'comment': None}, {'name': 'student_topic_gaps_topic_id_fkey', 'constrained_columns': ['topic_id'], 'referred_schema': None, 'referred_table': 'topics', 'referred_columns': ['topic_id'], 'options': {}, 'comment': None}]
+Unique Constraints: []
+
+============================================================
+TABLE: alembic_version
+============================================================
+version_num | VARCHAR(32) | Nullable: False | Default: None
+Foreign Keys: []
+Unique Constraints: []

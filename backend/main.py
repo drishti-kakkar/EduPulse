@@ -1,9 +1,7 @@
 
 from fastapi import FastAPI
-from fastapi import Depends
-from sqlalchemy.orm import Session
-from database import get_db
-from sqlalchemy import text
+
+from routers.institution import router as institution_router
 
 app = FastAPI(
     title="EduPulse API",
@@ -12,25 +10,15 @@ app = FastAPI(
 )
 
 
-@app.get("/")
-def home():
-    return {
-        "message": "Welcome to EduPulse!",
-        "status": "Backend is running"
-    }
-
-
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy",
-        "application": "EduPulse"
+        "project": "EduPulse"
     }
-@app.get("/db-check")
-def database_check(db: Session = Depends(get_db)):
-    result = db.execute(text("SELECT 1")).scalar_one()
 
-    return {
-        "status": "connected",
-        "database_test": result
-    }
+
+app.include_router(
+    institution_router,
+    prefix="/api/v1"
+)
