@@ -188,3 +188,34 @@ def test_academic_year_update_with_empty_payload(client):
     )
 
     assert response.status_code == 422
+
+
+def test_duplicate_academic_year_number_on_update(client):
+    program_id = create_test_program(client)
+
+    first = client.post(
+        "/api/v1/academic-years/",
+        json={
+            "program_id": program_id,
+            "year_number": 1,
+            "year_name": "First Year"
+        }
+    )
+
+    second = client.post(
+        "/api/v1/academic-years/",
+        json={
+            "program_id": program_id,
+            "year_number": 2,
+            "year_name": "Second Year"
+        }
+    )
+
+    second_id = second.json()["academic_year_id"]
+
+    response = client.patch(
+        f"/api/v1/academic-years/{second_id}",
+        json={"year_number": 1}
+    )
+
+    assert response.status_code == 409
