@@ -7,6 +7,7 @@ from routers.program import router as program_router
 from routers.academic_year import router as academic_year_router
 from routers.academic_session import router as academic_session_router
 from routers.semester import router as semester_router
+from routers.division import router as division_router
 
 app = FastAPI(
     title="EduPulse API",
@@ -29,3 +30,4 @@ app.include_router(program_router, prefix="/api/v1")
 app.include_router(academic_year_router, prefix="/api/v1")
 app.include_router(academic_session_router, prefix="/api/v1")
 app.include_router(semester_router, prefix="/api/v1")
+app.include_router(division_router, prefix="/api/v1")
