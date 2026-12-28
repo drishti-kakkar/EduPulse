@@ -3,6 +3,7 @@ from fastapi import FastAPI
 
 from routers.institution import router as institution_router
 from routers.department import router as department_router
+from routers.program import router as program_router
 
 app = FastAPI(
     title="EduPulse API",
@@ -21,3 +22,4 @@ def health_check():
 
 app.include_router(institution_router, prefix="/api/v1")
 app.include_router(department_router, prefix="/api/v1")
+app.include_router(program_router, prefix="/api/v1")

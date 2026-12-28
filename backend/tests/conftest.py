@@ -1,33 +1,50 @@
 
 import os
+from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
+from fastapi.testclient import TestClient
 
-from database import Base, get_db
-from models.institution import Institution
-from models.department import Department
+from database import get_db
 from main import app
 
+from models.institution import Institution
+from models.department import Department
+from models.program import Program
+
+
+# Load project root .env
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
 if not TEST_DATABASE_URL:
-    raise RuntimeError("TEST_DATABASE_URL is missing from .env")
+    raise RuntimeError(
+        "TEST_DATABASE_URL is missing from the project .env file."
+    )
 
+# Dedicated test database engine
 test_engine = create_engine(TEST_DATABASE_URL)
 
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database():
+
+    # Create tables in foreign-key dependency order
     Institution.__table__.create(
         bind=test_engine,
         checkfirst=True
     )
 
     Department.__table__.create(
+        bind=test_engine,
+        checkfirst=True
+    )
+
+    Program.__table__.create(
         bind=test_engine,
         checkfirst=True
     )
@@ -39,6 +56,7 @@ def setup_test_database():
 
 @pytest.fixture
 def client():
+
     connection = test_engine.connect()
     transaction = connection.begin()
 
@@ -47,6 +65,7 @@ def client():
             bind=connection,
             join_transaction_mode="create_savepoint"
         )
+
         try:
             yield db
         finally:
@@ -54,9 +73,10 @@ def client():
 
     app.dependency_overrides[get_db] = override_get_db
 
-    with TestClient(app) as test_client:
-        yield test_client
-
-    app.dependency_overrides.clear()
-    transaction.rollback()
-    connection.close()
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
+        transaction.rollback()
+        connection.close()
