@@ -6,6 +6,9 @@ from models.department import Department
 from models.institution import Institution
 from schemas.program import ProgramCreate, ProgramUpdate
 
+from models.academic_year import AcademicYear
+from models.semester import Semester
+from models.division import Division
 
 def create_program(db: Session, data: ProgramCreate):
     institution = db.get(Institution, data.institution_id)
@@ -105,3 +108,77 @@ def deactivate_program(db: Session, program_id: int):
     db.refresh(program)
 
     return program
+
+def get_academic_structure(db: Session, program_id: int):
+    program = db.get(Program, program_id)
+
+    if not program:
+        return None
+
+    rows = (
+        db.query(AcademicYear, Semester, Division)
+        .outerjoin(
+            Semester,
+            AcademicYear.academic_year_id == Semester.academic_year_id
+        )
+        .outerjoin(
+            Division,
+            Semester.semester_id == Division.semester_id
+        )
+        .filter(AcademicYear.program_id == program_id)
+        .order_by(
+            AcademicYear.year_number,
+            Semester.semester_number,
+            Division.division_id
+        )
+        .all()
+    )
+
+    academic_years = {}
+
+    for academic_year, semester, division in rows:
+        year_id = academic_year.academic_year_id
+
+        if year_id not in academic_years:
+            academic_years[year_id] = {
+                "academic_year_id": year_id,
+                "year_number": academic_year.year_number,
+                "year_name": academic_year.year_name,
+                "semesters": {}
+            }
+
+        if semester is None:
+            continue
+
+        semester_id = semester.semester_id
+        semesters = academic_years[year_id]["semesters"]
+
+        if semester_id not in semesters:
+            semesters[semester_id] = {
+                "semester_id": semester_id,
+                "semester_number": semester.semester_number,
+                "semester_name": semester.semester_name,
+                "divisions": []
+            }
+
+        if division is not None:
+            semesters[semester_id]["divisions"].append({
+                "division_id": division.division_id,
+                "division_name": division.division_name,
+                "division_code": division.division_code,
+                "is_active": division.is_active
+            })
+
+    result = []
+
+    for year in academic_years.values():
+        year["semesters"] = list(year["semesters"].values())
+        result.append(year)
+
+    return {
+        "program_id": program.program_id,
+        "program_name": program.program_name,
+        "program_code": program.program_code,
+        "duration_years": program.duration_years,
+        "academic_years": result
+    }

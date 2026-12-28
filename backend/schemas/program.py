@@ -28,3 +28,31 @@ class ProgramResponse(BaseModel):
     program_code: str
     duration_years: int
     is_active: bool | None
+
+class DivisionStructureResponse(BaseModel):
+    division_id: int
+    division_name: str
+    division_code: str
+    is_active: bool | None
+
+
+class SemesterStructureResponse(BaseModel):
+    semester_id: int
+    semester_number: int
+    semester_name: str
+    divisions: list[DivisionStructureResponse] = []
+
+
+class AcademicYearStructureResponse(BaseModel):
+    academic_year_id: int
+    year_number: int
+    year_name: str
+    semesters: list[SemesterStructureResponse] = []
+
+
+class ProgramStructureResponse(BaseModel):
+    program_id: int
+    program_name: str
+    program_code: str
+    duration_years: int
+    academic_years: list[AcademicYearStructureResponse] = []

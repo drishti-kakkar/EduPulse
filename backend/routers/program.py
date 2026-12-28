@@ -7,6 +7,7 @@ from schemas.program import (
     ProgramCreate,
     ProgramUpdate,
     ProgramResponse,
+    ProgramStructureResponse,
 )
 from services import program_service
 
@@ -52,6 +53,29 @@ def get_programs(db: Session = Depends(get_db)):
     return program_service.get_all_programs(db)
 
 
+# Keep this route before /{program_id}
+@router.get(
+    "/{program_id}/academic-structure",
+    response_model=ProgramStructureResponse
+)
+def get_program_academic_structure(
+    program_id: int,
+    db: Session = Depends(get_db)
+):
+    structure = program_service.get_academic_structure(
+        db,
+        program_id
+    )
+
+    if structure is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Program not found."
+        )
+
+    return structure
+
+
 @router.get("/{program_id}", response_model=ProgramResponse)
 def get_program(
     program_id: int,
@@ -61,7 +85,7 @@ def get_program(
 
     if program is None:
         raise HTTPException(
-            status_code=404,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="Program not found."
         )
 
@@ -93,7 +117,10 @@ def update_program(
     }
 
     if program is None:
-        raise HTTPException(status_code=404, detail="Program not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Program not found."
+        )
 
     if isinstance(program, str) and program in errors:
         code, message = errors[program]
@@ -113,6 +140,9 @@ def deactivate_program(
     program = program_service.deactivate_program(db, program_id)
 
     if program is None:
-        raise HTTPException(status_code=404, detail="Program not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Program not found."
+        )
 
     return program
