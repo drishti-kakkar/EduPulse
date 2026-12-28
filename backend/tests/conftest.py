@@ -14,9 +14,9 @@ from main import app
 from models.institution import Institution
 from models.department import Department
 from models.program import Program
+from models.academic_year import AcademicYear
 
 
-# Load project root .env
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
@@ -26,14 +26,12 @@ if not TEST_DATABASE_URL:
         "TEST_DATABASE_URL is missing from the project .env file."
     )
 
-# Dedicated test database engine
 test_engine = create_engine(TEST_DATABASE_URL)
 
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database():
 
-    # Create tables in foreign-key dependency order
     Institution.__table__.create(
         bind=test_engine,
         checkfirst=True
@@ -45,6 +43,11 @@ def setup_test_database():
     )
 
     Program.__table__.create(
+        bind=test_engine,
+        checkfirst=True
+    )
+
+    AcademicYear.__table__.create(
         bind=test_engine,
         checkfirst=True
     )
