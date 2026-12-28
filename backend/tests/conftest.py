@@ -15,7 +15,7 @@ from models.institution import Institution
 from models.department import Department
 from models.program import Program
 from models.academic_year import AcademicYear
-
+from models.academic_session import AcademicSession
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -36,7 +36,10 @@ def setup_test_database():
         bind=test_engine,
         checkfirst=True
     )
-
+    AcademicSession.__table__.create(
+    bind=test_engine,
+    checkfirst=True
+)
     Department.__table__.create(
         bind=test_engine,
         checkfirst=True
