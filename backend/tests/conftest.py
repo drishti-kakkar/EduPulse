@@ -16,6 +16,7 @@ from models.department import Department
 from models.program import Program
 from models.academic_year import AcademicYear
 from models.academic_session import AcademicSession
+from models.semester import Semester
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -54,7 +55,8 @@ def setup_test_database():
         bind=test_engine,
         checkfirst=True
     )
-
+    Semester.__table__.create(bind=test_engine, checkfirst=True)
+    
     yield
 
     test_engine.dispose()
