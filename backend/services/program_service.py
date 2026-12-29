@@ -41,10 +41,60 @@ def create_program(db: Session, data: ProgramCreate):
     return program
 
 
-def get_all_programs(db: Session):
-    return db.query(Program).order_by(
-        Program.program_id
-    ).all()
+def get_all_programs(
+    db: Session,
+    limit: int = 20,
+    offset: int = 0,
+    institution_id: int | None = None,
+    department_id: int | None = None,
+    is_active: bool | None = None,
+    search: str | None = None
+):
+    query = db.query(Program)
+
+    # Apply filters
+    if institution_id is not None:
+        query = query.filter(
+            Program.institution_id == institution_id
+        )
+
+    if department_id is not None:
+        query = query.filter(
+            Program.department_id == department_id
+        )
+
+    if is_active is not None:
+        query = query.filter(
+            Program.is_active == is_active
+        )
+
+    # Case-insensitive search
+    if search and search.strip():
+        search_term = f"%{search.strip()}%"
+
+        query = query.filter(
+            Program.program_name.ilike(search_term) |
+            Program.program_code.ilike(search_term)
+        )
+
+    # Count matching records before pagination
+    total = query.count()
+
+    # Stable ordering and pagination
+    items = (
+        query
+        .order_by(Program.program_id)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset
+    }
 
 
 def get_program_by_id(db: Session, program_id: int):
