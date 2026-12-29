@@ -56,3 +56,9 @@ class ProgramStructureResponse(BaseModel):
     program_code: str
     duration_years: int
     academic_years: list[AcademicYearStructureResponse] = []
+
+class ProgramListResponse(BaseModel):
+    items: list[ProgramResponse] = Field(default_factory=list)
+    total: int
+    limit: int
+    offset: int

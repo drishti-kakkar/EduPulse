@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -8,6 +8,7 @@ from schemas.program import (
     ProgramUpdate,
     ProgramResponse,
     ProgramStructureResponse,
+    ProgramListResponse,
 )
 from services import program_service
 
@@ -48,9 +49,29 @@ def create_program(
     return program
 
 
-@router.get("/", response_model=list[ProgramResponse])
-def get_programs(db: Session = Depends(get_db)):
-    return program_service.get_all_programs(db)
+@router.get("/", response_model=ProgramListResponse)
+def get_programs(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    institution_id: int | None = Query(default=None, gt=0),
+    department_id: int | None = Query(default=None, gt=0),
+    is_active: bool | None = None,
+    search: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=100
+    ),
+    db: Session = Depends(get_db)
+):
+    return program_service.get_all_programs(
+        db=db,
+        limit=limit,
+        offset=offset,
+        institution_id=institution_id,
+        department_id=department_id,
+        is_active=is_active,
+        search=search
+    )
 
 
 # Keep this route before /{program_id}

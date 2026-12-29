@@ -48,7 +48,19 @@ def test_get_programs(client):
     response = client.get("/api/v1/programs/")
 
     assert response.status_code == 200
-    assert isinstance(response.json(), list)
+
+    data = response.json()
+
+    assert isinstance(data, dict)
+    assert "items" in data
+    assert "total" in data
+    assert "limit" in data
+    assert "offset" in data
+
+    assert isinstance(data["items"], list)
+    assert data["total"] == 0
+    assert data["limit"] == 20
+    assert data["offset"] == 0
 
 
 def test_get_program_by_id(client):
@@ -169,3 +181,206 @@ def test_get_nonexistent_program(client):
     response = client.get("/api/v1/programs/999999")
 
     assert response.status_code == 404
+
+def create_program_record(
+    client,
+    institution_id,
+    department_id,
+    name,
+    code
+):
+    response = client.post(
+        "/api/v1/programs/",
+        json={
+            "institution_id": institution_id,
+            "department_id": department_id,
+            "program_name": name,
+            "program_code": code,
+            "duration_years": 4
+        }
+    )
+
+    assert response.status_code == 201
+    return response.json()
+
+def test_program_pagination(client):
+    institution_id, department_id = create_test_department(client)
+
+    for i in range(3):
+        create_program_record(
+            client, institution_id, department_id,
+            f"Program {i}", f"PG{i}"
+        )
+
+    response = client.get(
+        "/api/v1/programs/?limit=2&offset=1"
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert data["total"] == 3
+    assert data["limit"] == 2
+    assert data["offset"] == 1
+    assert len(data["items"]) == 2
+
+
+def test_filter_programs_by_institution(client):
+    inst1, dept1 = create_test_department(
+        client, "FILTERINST001"
+    )
+    inst2, dept2 = create_test_department(
+        client, "FILTERINST002"
+    )
+
+    create_program_record(client, inst1, dept1, "IT", "IT1")
+    create_program_record(client, inst2, dept2, "CS", "CS1")
+
+    response = client.get(
+        f"/api/v1/programs/?institution_id={inst1}"
+    )
+
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["total"] == 1
+    assert data["items"][0]["institution_id"] == inst1
+
+
+def test_filter_programs_by_department(client):
+    inst, dept1 = create_test_department(
+        client, "DEPTFILTER001"
+    )
+
+    dept2_response = client.post(
+        "/api/v1/departments/",
+        json={
+            "institution_id": inst,
+            "department_name": "Computer Engineering",
+            "department_code": "CE"
+        }
+    )
+
+    assert dept2_response.status_code == 201
+    dept2 = dept2_response.json()["department_id"]
+
+    create_program_record(client, inst, dept1, "IT", "IT1")
+    create_program_record(client, inst, dept2, "CE", "CE1")
+
+    response = client.get(
+        f"/api/v1/programs/?department_id={dept2}"
+    )
+
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["total"] == 1
+    assert data["items"][0]["department_id"] == dept2
+
+
+def test_filter_programs_by_active_status(client):
+    inst, dept = create_test_department(
+        client, "ACTIVEFILTER001"
+    )
+
+    program1 = create_program_record(
+        client, inst, dept, "Active Program", "ACT1"
+    )
+    program2 = create_program_record(
+        client, inst, dept, "Inactive Program", "INACT1"
+    )
+
+    client.patch(
+        f"/api/v1/programs/{program2['program_id']}/deactivate"
+    )
+
+    response = client.get(
+        "/api/v1/programs/?is_active=false"
+    )
+
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["total"] == 1
+    assert data["items"][0]["program_id"] == program2["program_id"]
+
+    active_response = client.get(
+        "/api/v1/programs/?is_active=true"
+    )
+
+    assert active_response.json()["total"] == 1
+    assert active_response.json()["items"][0]["program_id"] == program1["program_id"]
+
+
+def test_search_programs_case_insensitive(client):
+    inst, dept = create_test_department(
+        client, "SEARCHFILTER001"
+    )
+
+    create_program_record(
+        client, inst, dept,
+        "BTech Information Technology", "BIT"
+    )
+
+    name_response = client.get(
+        "/api/v1/programs/?search=information"
+    )
+
+    code_response = client.get(
+        "/api/v1/programs/?search=bit"
+    )
+
+    assert name_response.status_code == 200
+    assert name_response.json()["total"] == 1
+
+    assert code_response.status_code == 200
+    assert code_response.json()["total"] == 1
+
+
+def test_combined_program_filters(client):
+    inst, dept = create_test_department(
+        client, "COMBINEDFILTER001"
+    )
+
+    create_program_record(
+        client, inst, dept, "Data Science", "DS1"
+    )
+    create_program_record(
+        client, inst, dept, "Computer Engineering", "CE1"
+    )
+
+    response = client.get(
+        f"/api/v1/programs/?institution_id={inst}"
+        f"&department_id={dept}&is_active=true&search=data"
+    )
+
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["total"] == 1
+    assert data["items"][0]["program_name"] == "Data Science"
+
+
+def test_program_search_no_results(client):
+    response = client.get(
+        "/api/v1/programs/?search=nonexistent"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 0
+    assert response.json()["items"] == []
+
+
+def test_program_pagination_validation(client):
+    invalid_urls = [
+        "/api/v1/programs/?limit=0",
+        "/api/v1/programs/?limit=101",
+        "/api/v1/programs/?offset=-1",
+        "/api/v1/programs/?institution_id=0",
+        "/api/v1/programs/?department_id=-1",
+        "/api/v1/programs/?search="
+    ]
+
+    for url in invalid_urls:
+        response = client.get(url)
+        assert response.status_code == 422, url
