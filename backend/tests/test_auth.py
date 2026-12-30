@@ -276,3 +276,76 @@ def test_inactive_user_cannot_login(client: TestClient, db_session: Session):
     )
 
     assert response.status_code == 401
+
+def test_invalid_token_cannot_access_me(client: TestClient):
+    response = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": "Bearer invalid.token.value"}
+    )
+
+    assert response.status_code == 401
+
+def test_inactive_user_cannot_access_me(client: TestClient, db_session: Session):
+    institution, student, teacher, admin = setup_auth_records(db_session)
+
+    user = User(
+        institution_id=institution.institution_id,
+        email="inactive_access@example.com",
+        password_hash=hash_password("InactivePass123"),
+        role="student",
+        student_id=student.student_id,
+        is_active=False
+    )
+
+    db_session.add(user)
+    db_session.commit()
+
+    token = create_access_token({
+        "sub": str(user.user_id)
+    })
+
+    response = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 401
+
+def test_teacher_cannot_register_users(client: TestClient, db_session: Session):
+    institution, student, teacher, admin = setup_auth_records(db_session)
+
+    teacher_user = User(
+        institution_id=institution.institution_id,
+        email="existingteacher@example.com",
+        password_hash=hash_password("TeacherPass123"),
+        role="teacher",
+        teacher_id=teacher.teacher_id
+    )
+
+    db_session.add(teacher_user)
+    db_session.commit()
+
+    response = client.post(
+        "/api/v1/auth/register",
+        headers=get_admin_headers(teacher_user),
+        json={
+            "institution_id": institution.institution_id,
+            "email": "anotherstudent@example.com",
+            "password": "StudentPass123",
+            "role": "student",
+            "student_id": student.student_id
+        }
+    )
+
+    assert response.status_code == 403
+
+
+def test_token_with_invalid_user_id_cannot_access_me(client: TestClient):
+    token = create_access_token({"sub": "not-a-valid-user-id"})
+
+    response = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 401
