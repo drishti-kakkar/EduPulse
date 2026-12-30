@@ -169,4 +169,11 @@ def test_academic_structure_for_nonexistent_program(client):
     )
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Program not found."
+
+    data = response.json()
+
+    assert data["success"] is False
+    assert data["error"] == "NOT_FOUND"
+    assert data["message"] == "Program not found."
+    assert data["details"] == []
+    assert data["path"] == "/api/v1/programs/999999/academic-structure"

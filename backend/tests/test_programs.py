@@ -1,3 +1,7 @@
+from fastapi.testclient import TestClient
+
+from main import app
+from services import program_service
 
 def create_test_department(client, institution_code="PROGINST001"):
     institution_response = client.post(
@@ -158,7 +162,15 @@ def test_duplicate_program_code(client):
 
     assert first.status_code == 201
     assert second.status_code == 409
+    data = second.json()
 
+    assert data["success"] is False
+    assert data["error"] == "CONFLICT"
+    assert data["message"] == (
+        "Program code already exists in this institution."
+    )
+    assert data["details"] == []
+    assert data["path"] == "/api/v1/programs/"
 
 def test_program_with_invalid_department(client):
     institution_id, _ = create_test_department(client)
@@ -181,6 +193,14 @@ def test_get_nonexistent_program(client):
     response = client.get("/api/v1/programs/999999")
 
     assert response.status_code == 404
+
+    data = response.json()
+
+    assert data["success"] is False
+    assert data["error"] == "NOT_FOUND"
+    assert data["message"] == "Program not found."
+    assert data["details"] == []
+    assert data["path"] == "/api/v1/programs/999999"
 
 def create_program_record(
     client,
@@ -383,4 +403,81 @@ def test_program_pagination_validation(client):
 
     for url in invalid_urls:
         response = client.get(url)
+
         assert response.status_code == 422, url
+
+        data = response.json()
+
+        assert data["success"] is False
+        assert data["error"] == "VALIDATION_ERROR"
+        assert data["message"] == "Request validation failed."
+        assert isinstance(data["details"], list)
+        assert len(data["details"]) > 0
+        assert data["path"] == "/api/v1/programs/"
+
+def test_program_request_body_validation(client):
+    invalid_payloads = [
+        {
+            "institution_id": 1,
+            "department_id": 1,
+            "program_name": "BTech IT",
+            "program_code": "BIT"
+        },
+        {
+            "institution_id": 1,
+            "department_id": 1,
+            "program_name": "BTech IT",
+            "program_code": "BIT",
+            "duration_years": 0
+        }
+    ]
+
+    for payload in invalid_payloads:
+        response = client.post(
+            "/api/v1/programs/",
+            json=payload
+        )
+
+        assert response.status_code == 422
+
+        data = response.json()
+
+        assert data["success"] is False
+        assert data["error"] == "VALIDATION_ERROR"
+        assert data["message"] == "Request validation failed."
+        assert data["path"] == "/api/v1/programs/"
+        assert len(data["details"]) > 0
+        assert any(
+            detail["field"] == "body.duration_years"
+            for detail in data["details"]
+        )
+
+def test_unexpected_server_error(client, monkeypatch):
+
+    def raise_unexpected_error(**kwargs):
+        raise RuntimeError("Sensitive internal database details")
+
+    monkeypatch.setattr(
+        program_service,
+        "get_all_programs",
+        raise_unexpected_error
+    )
+
+    with TestClient(
+        app,
+        raise_server_exceptions=False
+    ) as test_client:
+        response = test_client.get("/api/v1/programs/")
+
+    assert response.status_code == 500
+
+    data = response.json()
+
+    assert data["success"] is False
+    assert data["error"] == "INTERNAL_SERVER_ERROR"
+    assert data["message"] == (
+        "An unexpected server error occurred."
+    )
+    assert data["details"] == []
+    assert data["path"] == "/api/v1/programs/"
+    assert "Sensitive internal database details" not in response.text
