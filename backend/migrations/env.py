@@ -36,6 +36,7 @@ from models.notification import Notification
 from models.marks_audit_log import MarksAuditLog
 from models.learning_resource import LearningResource
 from models.student_topic_gap import StudentTopicGap
+from models.user import User
 import models.indexes
 
 # this is the Alembic Config object, which provides

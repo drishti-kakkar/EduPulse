@@ -19,6 +19,10 @@ from models.academic_session import AcademicSession
 from models.semester import Semester
 from models.division import Division
 
+from models.student import Student
+from models.teacher import Teacher
+from models.user import User
+
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
@@ -38,6 +42,21 @@ def setup_test_database():
         bind=test_engine,
         checkfirst=True
     )
+
+    Student.__table__.create(
+    bind=test_engine,
+    checkfirst=True
+)
+
+    Teacher.__table__.create(
+    bind=test_engine,
+    checkfirst=True
+)
+
+    User.__table__.create(
+    bind=test_engine,
+    checkfirst=True
+)
     AcademicSession.__table__.create(
     bind=test_engine,
     checkfirst=True
@@ -65,21 +84,27 @@ def setup_test_database():
 
 
 @pytest.fixture
-def client():
-
+def db_session():
     connection = test_engine.connect()
     transaction = connection.begin()
 
-    def override_get_db():
-        db = Session(
-            bind=connection,
-            join_transaction_mode="create_savepoint"
-        )
+    db = Session(
+        bind=connection,
+        join_transaction_mode="create_savepoint"
+    )
 
-        try:
-            yield db
-        finally:
-            db.close()
+    try:
+        yield db
+    finally:
+        db.close()
+        transaction.rollback()
+        connection.close()
+
+
+@pytest.fixture
+def client(db_session):
+    def override_get_db():
+        yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -88,5 +113,3 @@ def client():
             yield test_client
     finally:
         app.dependency_overrides.clear()
-        transaction.rollback()
-        connection.close()
