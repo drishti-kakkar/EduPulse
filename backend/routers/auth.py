@@ -3,7 +3,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from database import get_db
-from schemas.auth import LoginRequest, TokenResponse, CurrentUserResponse
+from schemas.auth import (
+    LoginRequest,
+    TokenResponse,
+    CurrentUserResponse,
+    ChangePasswordRequest
+)
 from schemas.user import UserCreate, UserResponse
 from services import auth_service
 from dependencies.auth import get_current_user
@@ -85,3 +90,31 @@ def get_me(
     current_user: User = Depends(get_current_user)
 ):
     return current_user
+
+
+@router.patch("/change-password", status_code=status.HTTP_200_OK)
+def change_password(
+    data: ChangePasswordRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    result = auth_service.change_user_password(
+        db=db,
+        user=current_user,
+        current_password=data.current_password,
+        new_password=data.new_password
+    )
+
+    if result == "invalid_current_password":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect."
+        )
+
+    if result == "same_password":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from current password."
+        )
+
+    return {"message": "Password changed successfully."}
