@@ -1,5 +1,4 @@
-
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+﻿from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import Literal
 
 
@@ -25,3 +24,15 @@ class UserResponse(BaseModel):
     student_id: int | None
     teacher_id: int | None
     is_active: bool
+
+
+class UserUpdate(BaseModel):
+    email: EmailStr | None = None
+    is_active: bool | None = None
+
+
+class UserListResponse(BaseModel):
+    items: list[UserResponse] = Field(default_factory=list)
+    total: int
+    limit: int
+    offset: int

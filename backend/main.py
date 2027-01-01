@@ -17,6 +17,7 @@ from routers.semester import router as semester_router
 from routers.division import router as division_router
 
 from routers.auth import router as auth_router
+from routers.users import router as users_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -131,3 +132,4 @@ app.include_router(semester_router, prefix="/api/v1")
 app.include_router(division_router, prefix="/api/v1")
 
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(users_router, prefix="/api/v1")
