@@ -119,3 +119,23 @@ def authenticate_user(db: Session, email: str, password: str):
     })
 
     return user, token
+
+
+def change_user_password(
+    db: Session,
+    user: User,
+    current_password: str,
+    new_password: str
+):
+    if not verify_password(current_password, user.password_hash):
+        return "invalid_current_password"
+
+    if current_password == new_password:
+        return "same_password"
+
+    user.password_hash = hash_password(new_password)
+
+    db.commit()
+    db.refresh(user)
+
+    return user
